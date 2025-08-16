@@ -15,7 +15,7 @@ export default function StatusPanel({ sessionId, onShowQRCode, onDisconnectAll }
     refetchInterval: 2000, // Update every 2 seconds
   });
 
-  const latency = stats?.latency || { average: 0, max: 0, min: 0 };
+  const latency = (stats as any)?.latency || { average: 0, max: 0, min: 0 };
   const networkQuality = latency.average < 20 ? "Excellent" : 
                         latency.average < 40 ? "Good" : 
                         latency.average < 80 ? "Fair" : "Poor";

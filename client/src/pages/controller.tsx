@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { Settings } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { useAudioSync } from "@/hooks/useAudioSync";
@@ -32,7 +34,7 @@ export default function Controller() {
   });
 
   // Fetch session devices
-  const { data: devices = [], refetch: refetchDevices } = useQuery({
+  const { data: devices = [], refetch: refetchDevices } = useQuery<Device[]>({
     queryKey: ["/api/sessions", sessionId, "devices"],
     enabled: !!sessionId,
   });
@@ -159,6 +161,12 @@ export default function Controller() {
               <i className="fas fa-wifi text-brand-secondary"></i>
               <span className="text-sm font-medium">{networkName}</span>
             </div>
+
+            <Link to="/settings">
+              <button className="p-2 hover:bg-surface-light rounded-lg transition-colors">
+                <Settings className="w-5 h-5 text-gray-400 hover:text-white" />
+              </button>
+            </Link>
           </div>
         </div>
       </header>

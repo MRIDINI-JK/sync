@@ -47,9 +47,16 @@ export class MemStorage implements IStorage {
   async createDevice(insertDevice: InsertDevice): Promise<Device> {
     const id = randomUUID();
     const device: Device = {
-      ...insertDevice,
       id,
+      name: insertDevice.name,
+      type: insertDevice.type || "mobile",
+      ipAddress: insertDevice.ipAddress,
+      status: insertDevice.status || "disconnected",
+      position: insertDevice.position || null,
+      volume: insertDevice.volume || 75,
+      isMuted: insertDevice.isMuted || false,
       lastSeen: new Date(),
+      sessionId: insertDevice.sessionId || null,
     };
     this.devices.set(id, device);
     return device;
@@ -80,10 +87,15 @@ export class MemStorage implements IStorage {
   async createSession(insertSession: InsertSession): Promise<Session> {
     const id = randomUUID();
     const session: Session = {
-      ...insertSession,
       id,
-      createdAt: new Date(),
+      name: insertSession.name,
+      mainDeviceId: insertSession.mainDeviceId || null,
+      currentTrackId: insertSession.currentTrackId || null,
+      isPlaying: insertSession.isPlaying || false,
+      currentTime: insertSession.currentTime || 0,
+      masterVolume: insertSession.masterVolume || 75,
       syncTimestamp: new Date(),
+      createdAt: new Date(),
     };
     this.sessions.set(id, session);
     return session;
@@ -114,8 +126,13 @@ export class MemStorage implements IStorage {
   async createTrack(insertTrack: InsertTrack): Promise<Track> {
     const id = randomUUID();
     const track: Track = {
-      ...insertTrack,
       id,
+      title: insertTrack.title,
+      artist: insertTrack.artist,
+      duration: insertTrack.duration,
+      filePath: insertTrack.filePath,
+      sessionId: insertTrack.sessionId || null,
+      addedBy: insertTrack.addedBy || null,
       addedAt: new Date(),
     };
     this.tracks.set(id, track);
@@ -134,9 +151,13 @@ export class MemStorage implements IStorage {
   async createSyncEvent(insertEvent: InsertSyncEvent): Promise<SyncEvent> {
     const id = randomUUID();
     const event: SyncEvent = {
-      ...insertEvent,
       id,
+      sessionId: insertEvent.sessionId,
+      deviceId: insertEvent.deviceId,
+      eventType: insertEvent.eventType,
+      eventData: insertEvent.eventData || null,
       timestamp: new Date(),
+      latency: insertEvent.latency || null,
     };
     this.syncEvents.set(id, event);
     return event;
