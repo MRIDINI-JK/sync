@@ -1,0 +1,133 @@
+Title: Distributed Mobile Audio Synchronization System for Party Mode (Offline Dolby Atmos Recreation)
+
+Description
+
+I want to build a cross-device audio synchronization system for parties, where multiple smartphones act as distributed speakers (like a surround sound setup) without needing external speakers.
+
+The project should allow:
+
+Connection Setup
+
+A Main Device (MD) (laptop/desktop/phone) acts as the controller.
+
+Other phones join as Participants (P1, P2, P3, …) over LAN/Wi-Fi hotspot.
+
+MD shows a grid UI where devices can be placed (drag/drop or click-to-assign).
+
+When MD selects a grid spot → phone gets popup/notification to accept.
+
+360° Audio Mapping
+
+Phones simulate a Dolby Atmos-like surround system.
+
+Example: P1 = front-left, P2 = rear-right.
+
+Connection model: MD → Pi (parallel).
+
+Sound traversal: P1 → P2 → P3 → … → P1 (circular sync).
+
+Audio Synchronization
+
+Play local audio files OR use free/open-source APIs.
+
+Sync playback across devices with minimal latency using buffer alignment / clock sync.
+
+MD controls: Play, Pause, Next, Volume, Device Mute.
+
+Free APIs / Tools to Use
+
+Audio Playback (Offline)
+
+Use VLC via python-vlc for local audio playback.
+
+Supports MP3, FLAC, WAV, etc. (works 100% offline).
+
+Optional Free Streaming APIs (if online)
+
+Mopidy (Python music server) → streams YouTube / SoundCloud (open-source).
+
+Jamendo API (Free Developer Key) → free music library with API key.
+
+YouTube Data API (Free Tier) → limited quota for fetching tracks.
+
+Backend Communication
+
+Flask + Flask-SocketIO (WebSocket-based sync).
+
+Free, supports LAN communication.
+
+Database
+
+SQLite (free, bundled with Python).
+
+Stores connected devices, session info, playlist, sync data.
+
+Frontend (React + Tailwind)
+
+Features:
+
+Grid/Map UI → drag & drop phones into positions.
+
+Show device status (Connected / Pending / Disconnected).
+
+Audio controls (Play/Pause/Next/Seek/Volume).
+
+Visualization of 360° sound placement.
+
+Backend (Python: Flask + Flask-SocketIO)
+
+Responsibilities:
+
+Handle real-time WebSocket communication between MD ↔ devices.
+
+Endpoints for:
+
+Connect device
+
+Assign location
+
+Control playback
+
+Sync audio buffers
+
+Integrate python-vlc for local playback.
+
+Optionally connect to Mopidy / Jamendo API for online streaming.
+
+Database (SQLite)
+
+Tables:
+
+Devices → ID, IP, Status, Position.
+
+Sessions → Current track, buffer state, sync time.
+
+Playlists → Tracks added by MD or participants.
+
+Extra Features (Optional but Recommended)
+
+Group Playlist: Any participant can add songs.
+
+Volume Balancing: Normalize volume across phones.
+
+EQ Settings: Basic bass/treble adjustment.
+
+Offline Mode: Only local audio (VLC).
+
+Visualizer: Equalizer waves for synced devices.
+
+Output Requirements
+
+When generating code, ensure:
+
+Frontend = React + Tailwind.
+
+Backend = Python Flask + Flask-SocketIO.
+
+Database = SQLite.
+
+Audio APIs = python-vlc (offline playback) + optional Mopidy/Jamendo/YouTube API.
+
+Code is modular, production-ready, and well-commented.
+
+⚡ With this final version, you can just paste it into any AI coding assistant, and it will generate the frontend, backend, and database code with the free APIs included.
