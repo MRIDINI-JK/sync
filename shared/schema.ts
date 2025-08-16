@@ -26,6 +26,8 @@ export const sessions = pgTable("sessions", {
   masterVolume: integer("master_volume").notNull().default(75),
   syncTimestamp: timestamp("sync_timestamp").default(sql`now()`),
   createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  otpCode: text("otp_code"),
+  otpExpiry: timestamp("otp_expiry"),
 });
 
 export const tracks = pgTable("tracks", {

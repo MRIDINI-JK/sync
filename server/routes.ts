@@ -249,10 +249,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/sessions', async (req, res) => {
     try {
       const sessionData = insertSessionSchema.parse(req.body);
-      const session = await storage.createSession(sessionData);
+      
+      // Generate 6-digit OTP
+      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
+      
+      const sessionWithOTP = {
+        ...sessionData,
+        otpCode,
+        otpExpiry,
+      };
+      
+      const session = await storage.createSession(sessionWithOTP);
       res.json(session);
     } catch (error) {
       res.status(400).json({ error: 'Invalid session data' });
+    }
+  });
+
+  // OTP verification route
+  app.post('/api/sessions/:id/verify-otp', async (req, res) => {
+    try {
+      const { otpCode, deviceId } = req.body;
+      const session = await storage.getSession(req.params.id);
+      
+      if (!session) {
+        return res.status(404).json({ error: 'Session not found' });
+      }
+      
+      if (!session.otpCode || !session.otpExpiry) {
+        return res.status(400).json({ error: 'OTP not configured for this session' });
+      }
+      
+      if (new Date() > session.otpExpiry) {
+        return res.status(400).json({ error: 'OTP has expired' });
+      }
+      
+      if (session.otpCode !== otpCode) {
+        return res.status(400).json({ error: 'Invalid OTP code' });
+      }
+      
+      // Update device with session ID
+      const device = await storage.updateDevice(deviceId, { 
+        sessionId: session.id,
+        status: 'connected'
+      });
+      
+      if (!device) {
+        return res.status(404).json({ error: 'Device not found' });
+      }
+      
+      res.json({ success: true, session, device });
+    } catch (error) {
+      res.status(400).json({ error: 'OTP verification failed' });
+    }
+  });
+
+  // Generate new OTP for session
+  app.post('/api/sessions/:id/regenerate-otp', async (req, res) => {
+    try {
+      const session = await storage.getSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: 'Session not found' });
+      }
+      
+      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+      
+      const updatedSession = await storage.updateSession(req.params.id, {
+        otpCode,
+        otpExpiry
+      });
+      
+      res.json(updatedSession);
+    } catch (error) {
+      res.status(400).json({ error: 'Failed to regenerate OTP' });
     }
   });
 

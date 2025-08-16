@@ -9,6 +9,7 @@ import DevicePanel from "@/components/DevicePanel";
 import DeviceGrid from "@/components/DeviceGrid";
 import StatusPanel from "@/components/StatusPanel";
 import QRCodeModal from "@/components/QRCodeModal";
+import OTPPanel from "@/components/OTPPanel";
 import { type Device, type Session, type WebSocketMessage } from "@shared/schema";
 import { toast } from "@/hooks/use-toast";
 
@@ -39,7 +40,7 @@ export default function Controller() {
     enabled: !!sessionId,
   });
 
-  const { data: session } = useQuery({
+  const { data: session, refetch: refetchSession } = useQuery({
     queryKey: ["/api/sessions", sessionId],
     enabled: !!sessionId,
   });
@@ -49,7 +50,20 @@ export default function Controller() {
     onMessage: (message: WebSocketMessage) => {
       switch (message.type) {
         case 'device_connected':
+          refetchDevices();
+          toast({
+            title: "Device Connected",
+            description: "A new device joined the party!",
+          });
+          break;
         case 'device_disconnected':
+          refetchDevices();
+          toast({
+            title: "Device Disconnected", 
+            description: "A device left the party.",
+            variant: "destructive",
+          });
+          break;
         case 'position_assigned':
           refetchDevices();
           break;
@@ -172,20 +186,32 @@ export default function Controller() {
       </header>
 
       <div className="flex h-screen overflow-hidden">
-        {/* Device Panel */}
-        <DevicePanel
-          devices={devices}
-          currentTrack={currentTrack}
-          isPlaying={isPlaying}
-          currentTime={currentTime}
-          masterVolume={masterVolume}
-          onPlay={play}
-          onPause={pause}
-          onVolumeChange={setVolume}
-          onDeviceMute={handleDeviceMute}
-          onDeviceVolumeChange={handleVolumeChange}
-          onAddDevice={() => setShowQRModal(true)}
-        />
+        {/* Left Sidebar - Device Panel and OTP */}
+        <div className="flex flex-col">
+          <DevicePanel
+            devices={devices}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            currentTime={currentTime}
+            masterVolume={masterVolume}
+            onPlay={play}
+            onPause={pause}
+            onVolumeChange={setVolume}
+            onDeviceMute={handleDeviceMute}
+            onDeviceVolumeChange={handleVolumeChange}
+            onAddDevice={() => setShowQRModal(true)}
+          />
+          
+          {/* OTP Panel */}
+          <div className="p-4 border-t border-gray-600">
+            <OTPPanel
+              session={session}
+              sessionId={sessionId}
+              onShowQR={() => setShowQRModal(true)}
+              onRefreshSession={refetchSession}
+            />
+          </div>
+        </div>
 
         {/* Main Content */}
         <main className="flex-1 flex flex-col">
