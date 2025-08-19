@@ -202,6 +202,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }, 30000);
 
   // REST API Routes
+
+  // LAN IP endpoint for QR code
+  app.get('/api/lan-ip', (req, res) => {
+    const os = require('os');
+    const interfaces = os.networkInterfaces();
+    let lanIp = null;
+    for (const name of Object.keys(interfaces)) {
+      for (const iface of interfaces[name]) {
+        if (iface.family === 'IPv4' && !iface.internal) {
+          lanIp = iface.address;
+          break;
+        }
+      }
+      if (lanIp) break;
+    }
+    res.json({ ip: lanIp });
+  });
   
   // Device management
   app.post('/api/devices', async (req, res) => {

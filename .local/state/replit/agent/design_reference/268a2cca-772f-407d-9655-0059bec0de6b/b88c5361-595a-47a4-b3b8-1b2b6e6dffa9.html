@@ -1,0 +1,710 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncSound - Distributed Audio Controller</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'brand': {
+                            primary: '#6366F1',
+                            secondary: '#06B6D4',
+                        },
+                        'surface': {
+                            dark: '#1F2937',
+                            card: '#374151',
+                            light: '#4B5563'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-subtle': 'bounce 1s infinite',
+                        'waveform': 'waveform 0.5s ease-in-out infinite alternate'
+                    },
+                    keyframes: {
+                        waveform: {
+                            '0%': { transform: 'scaleY(0.3)' },
+                            '100%': { transform: 'scaleY(1)' }
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="bg-surface-dark text-white font-inter min-h-screen">
+
+    <!-- @COMPONENT: Header [Contains app title and connection status] -->
+    <header class="bg-surface-card border-b border-gray-600 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-brand-primary to-brand-secondary rounded-lg flex items-center justify-center">
+                    <i class="fas fa-broadcast-tower text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-white">SyncSound</h1>
+                    <p class="text-sm text-gray-400">Distributed Audio Controller</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <!-- @STATE: connectionStatus:string = 'connected' -->
+                <div class="flex items-center space-x-2" data-bind="connectionStatus">
+                    <div class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-sm text-gray-300">Main Device Connected</span>
+                </div>
+                
+                <div class="flex items-center space-x-2 bg-surface-light px-3 py-2 rounded-lg">
+                    <i class="fas fa-wifi text-brand-secondary"></i>
+                    <span class="text-sm font-medium" data-bind="networkName">Party_Network_5G</span>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- @COMPONENT: DevicePanel [Side panel for device management and controls] -->
+        <aside class="w-80 bg-surface-card border-r border-gray-600 flex flex-col">
+            
+            <!-- Device Management Section -->
+            <div class="p-6 border-b border-gray-600">
+                <h2 class="text-lg font-semibold mb-4 flex items-center">
+                    <i class="fas fa-mobile-alt mr-2 text-brand-secondary"></i>
+                    Connected Devices
+                </h2>
+                
+                <!-- @MAP: connectedDevices.map(device => ( -->
+                <div class="space-y-3" data-mock="true">
+                    <!-- Device Card 1 -->
+                    <div class="bg-surface-light rounded-lg p-3 border border-green-500/30">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-mobile text-white text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium text-sm" data-bind="device.name">iPhone 14 Pro</p>
+                                    <p class="text-xs text-gray-400" data-bind="device.position">Front Left</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <!-- @STATE: deviceVolume:number = 75 -->
+                                <div class="w-16 h-1 bg-gray-600 rounded-full overflow-hidden">
+                                    <div class="w-3/4 h-full bg-brand-secondary"></div>
+                                </div>
+                                <button class="text-gray-400 hover:text-white transition-colors" data-event="click:muteDevice">
+                                    <i class="fas fa-volume-up text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Device Card 2 -->
+                    <div class="bg-surface-light rounded-lg p-3 border border-green-500/30">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-mobile text-white text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium text-sm" data-bind="device.name">Samsung Galaxy S23</p>
+                                    <p class="text-xs text-gray-400" data-bind="device.position">Rear Right</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-16 h-1 bg-gray-600 rounded-full overflow-hidden">
+                                    <div class="w-4/5 h-full bg-brand-secondary"></div>
+                                </div>
+                                <button class="text-gray-400 hover:text-white transition-colors">
+                                    <i class="fas fa-volume-up text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pending Device -->
+                    <div class="bg-surface-light rounded-lg p-3 border border-amber-500/30">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-amber-500 rounded-full flex items-center justify-center animate-pulse">
+                                    <i class="fas fa-mobile text-white text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium text-sm" data-bind="device.name">Pixel 7</p>
+                                    <p class="text-xs text-amber-400">Pending Assignment</p>
+                                </div>
+                            </div>
+                            <div class="text-amber-500">
+                                <i class="fas fa-clock text-sm"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_MAP )) -->
+
+                <!-- Add Device Button -->
+                <button class="w-full mt-4 bg-gradient-to-r from-brand-primary to-brand-secondary text-white py-2 px-4 rounded-lg hover:shadow-lg transition-all duration-200 flex items-center justify-center space-x-2" data-event="click:showQRCode">
+                    <i class="fas fa-plus"></i>
+                    <span>Add Device</span>
+                </button>
+            </div>
+
+            <!-- Audio Controls Section -->
+            <div class="p-6 flex-1">
+                <h2 class="text-lg font-semibold mb-4 flex items-center">
+                    <i class="fas fa-music mr-2 text-brand-secondary"></i>
+                    Audio Controls
+                </h2>
+
+                <!-- Now Playing -->
+                <div class="bg-surface-light rounded-lg p-4 mb-6">
+                    <!-- Current track image placeholder -->
+                    <!-- A vibrant album cover featuring abstract geometric patterns in purple and cyan -->
+                    <div class="w-full h-32 bg-gradient-to-br from-brand-primary to-brand-secondary rounded-lg mb-3 flex items-center justify-center">
+                        <i class="fas fa-music text-white text-2xl"></i>
+                    </div>
+                    
+                    <div class="text-center" data-mock="true">
+                        <p class="font-semibold text-sm" data-bind="currentTrack.title">Summer Breeze</p>
+                        <p class="text-xs text-gray-400" data-bind="currentTrack.artist">The Ambient Collective</p>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mt-3">
+                        <div class="flex justify-between text-xs text-gray-400 mb-1">
+                            <span data-bind="currentTime">2:34</span>
+                            <span data-bind="duration">4:12</span>
+                        </div>
+                        <div class="w-full h-1 bg-gray-600 rounded-full overflow-hidden">
+                            <div class="w-3/5 h-full bg-brand-secondary" data-bind="progressPercentage"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Playback Controls -->
+                <div class="flex justify-center space-x-4 mb-6">
+                    <button class="w-12 h-12 bg-surface-light hover:bg-gray-500 rounded-full flex items-center justify-center transition-colors" data-event="click:previousTrack">
+                        <i class="fas fa-step-backward text-lg"></i>
+                    </button>
+                    
+                    <!-- @STATE: isPlaying:boolean = true -->
+                    <button class="w-16 h-16 bg-gradient-to-r from-brand-primary to-brand-secondary hover:shadow-lg rounded-full flex items-center justify-center transition-all duration-200" data-event="click:togglePlayback" data-bind="isPlaying">
+                        <i class="fas fa-pause text-xl text-white" data-mock="true"></i>
+                    </button>
+                    
+                    <button class="w-12 h-12 bg-surface-light hover:bg-gray-500 rounded-full flex items-center justify-center transition-colors" data-event="click:nextTrack">
+                        <i class="fas fa-step-forward text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Master Volume -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-sm font-medium">Master Volume</label>
+                        <span class="text-sm text-gray-400" data-bind="masterVolume">78%</span>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-volume-down text-gray-400"></i>
+                        <div class="flex-1 h-2 bg-gray-600 rounded-full overflow-hidden">
+                            <div class="w-3/4 h-full bg-brand-secondary" data-bind="volumeLevel"></div>
+                        </div>
+                        <i class="fas fa-volume-up text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Sync Status -->
+                <div class="bg-green-500/10 border border-green-500/30 rounded-lg p-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                            <span class="text-sm font-medium text-green-400">Audio Synchronized</span>
+                        </div>
+                        <span class="text-xs text-gray-400" data-bind="latency">~15ms</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        <!-- @END_COMPONENT: DevicePanel -->
+
+        <!-- @COMPONENT: MainContent [Central grid interface and visualizations] -->
+        <main class="flex-1 flex flex-col">
+            
+            <!-- Grid Control Header -->
+            <div class="bg-surface-card border-b border-gray-600 px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-semibold">Device Positioning Grid</h2>
+                    
+                    <div class="flex items-center space-x-4">
+                        <!-- Grid Size Controls -->
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm text-gray-400">Grid Size:</span>
+                            <select class="bg-surface-light border border-gray-600 rounded px-3 py-1 text-sm" data-event="change:updateGridSize">
+                                <option value="3x3">3×3</option>
+                                <option value="5x5" selected>5×5</option>
+                                <option value="7x7">7×7</option>
+                            </select>
+                        </div>
+                        
+                        <!-- View Toggle -->
+                        <div class="flex bg-surface-light rounded-lg p-1">
+                            <button class="px-3 py-1 bg-brand-primary text-white rounded text-sm transition-all" data-event="click:switchToGridView">
+                                Grid
+                            </button>
+                            <button class="px-3 py-1 text-gray-400 hover:text-white rounded text-sm transition-all" data-event="click:switchToCircleView">
+                                Circle
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- @FUNCTIONALITY: This grid should implement drag-and-drop positioning using React DnD or similar -->
+            <!-- Grid Interface -->
+            <div class="flex-1 p-8 overflow-auto">
+                <div class="max-w-4xl mx-auto">
+                    
+                    <!-- Position Labels -->
+                    <div class="grid grid-cols-3 gap-4 mb-8 text-center text-sm text-gray-400">
+                        <div>Rear Left</div>
+                        <div>Rear Center</div>
+                        <div>Rear Right</div>
+                    </div>
+
+                    <!-- 5x5 Grid for Device Positioning -->
+                    <div class="grid grid-cols-5 gap-4 aspect-square max-w-2xl mx-auto">
+                        <!-- @MAP: gridPositions.map((position, index) => ( -->
+                        
+                        <!-- Grid Cell - Empty -->
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center hover:border-brand-secondary transition-colors cursor-pointer group" 
+                             data-event="click:selectGridPosition" 
+                             data-implementation="Handle device assignment to grid position">
+                            <div class="text-gray-500 group-hover:text-brand-secondary transition-colors">
+                                <i class="fas fa-plus text-lg"></i>
+                            </div>
+                        </div>
+
+                        <!-- Grid Cell - With Device -->
+                        <div class="aspect-square border-2 border-green-500 bg-green-500/10 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-green-500/20 transition-all group" 
+                             data-event="click:configureDevice" 
+                             data-bind="device">
+                            <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center mb-2">
+                                <i class="fas fa-mobile text-white text-sm"></i>
+                            </div>
+                            <p class="text-xs font-medium text-center" data-mock="true">iPhone</p>
+                            <!-- Audio Visualization -->
+                            <div class="flex space-x-1 mt-2">
+                                <div class="w-1 h-3 bg-brand-secondary rounded animate-waveform"></div>
+                                <div class="w-1 h-4 bg-brand-secondary rounded animate-waveform" style="animation-delay: 0.1s"></div>
+                                <div class="w-1 h-2 bg-brand-secondary rounded animate-waveform" style="animation-delay: 0.2s"></div>
+                                <div class="w-1 h-4 bg-brand-secondary rounded animate-waveform" style="animation-delay: 0.3s"></div>
+                            </div>
+                        </div>
+
+                        <!-- More empty cells -->
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center hover:border-brand-secondary transition-colors cursor-pointer group">
+                            <div class="text-gray-500 group-hover:text-brand-secondary transition-colors">
+                                <i class="fas fa-plus text-lg"></i>
+                            </div>
+                        </div>
+
+                        <!-- Another device position -->
+                        <div class="aspect-square border-2 border-green-500 bg-green-500/10 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-green-500/20 transition-all">
+                            <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center mb-2">
+                                <i class="fas fa-mobile text-white text-sm"></i>
+                            </div>
+                            <p class="text-xs font-medium text-center" data-mock="true">Galaxy</p>
+                            <div class="flex space-x-1 mt-2">
+                                <div class="w-1 h-2 bg-brand-secondary rounded animate-waveform"></div>
+                                <div class="w-1 h-4 bg-brand-secondary rounded animate-waveform" style="animation-delay: 0.1s"></div>
+                                <div class="w-1 h-3 bg-brand-secondary rounded animate-waveform" style="animation-delay: 0.2s"></div>
+                                <div class="w-1 h-5 bg-brand-secondary rounded animate-waveform" style="animation-delay: 0.3s"></div>
+                            </div>
+                        </div>
+
+                        <!-- Fill remaining grid with empty cells -->
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center hover:border-brand-secondary transition-colors cursor-pointer group">
+                            <div class="text-gray-500 group-hover:text-brand-secondary transition-colors">
+                                <i class="fas fa-plus text-lg"></i>
+                            </div>
+                        </div>
+
+                        <!-- Center position - Main Device indicator -->
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+
+                        <!-- Row 3 with center main device -->
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        
+                        <!-- Main Device Position (Center) -->
+                        <div class="aspect-square border-2 border-brand-primary bg-brand-primary/10 rounded-lg flex flex-col items-center justify-center">
+                            <div class="w-10 h-10 bg-brand-primary rounded-full flex items-center justify-center mb-2">
+                                <i class="fas fa-laptop text-white"></i>
+                            </div>
+                            <p class="text-xs font-medium text-brand-primary">Main Device</p>
+                        </div>
+                        
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        
+                        <!-- Pending device assignment -->
+                        <div class="aspect-square border-2 border-amber-500 bg-amber-500/10 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-amber-500/20 transition-all animate-pulse-slow">
+                            <div class="w-8 h-8 bg-amber-500 rounded-full flex items-center justify-center mb-2">
+                                <i class="fas fa-mobile text-white text-sm"></i>
+                            </div>
+                            <p class="text-xs font-medium text-center text-amber-400" data-mock="true">Pixel</p>
+                            <p class="text-xs text-amber-400 mt-1">Pending</p>
+                        </div>
+
+                        <!-- Remaining empty cells -->
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+
+                        <!-- Bottom row -->
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        <div class="aspect-square border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center">
+                            <div class="text-gray-500"><i class="fas fa-plus text-lg"></i></div>
+                        </div>
+                        
+                        <!-- @END_MAP )) -->
+                    </div>
+
+                    <!-- Position Labels -->
+                    <div class="grid grid-cols-3 gap-4 mt-8 text-center text-sm text-gray-400">
+                        <div>Front Left</div>
+                        <div>Front Center</div>
+                        <div>Front Right</div>
+                    </div>
+
+                    <!-- Instructions -->
+                    <div class="mt-8 bg-surface-card rounded-lg p-6">
+                        <h3 class="font-semibold mb-3 flex items-center">
+                            <i class="fas fa-lightbulb mr-2 text-yellow-500"></i>
+                            Instructions
+                        </h3>
+                        <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-300">
+                            <div class="flex items-start space-x-3">
+                                <div class="w-6 h-6 bg-brand-primary rounded-full flex items-center justify-center text-white text-xs font-bold mt-0.5">1</div>
+                                <div>
+                                    <p class="font-medium">Connect Devices</p>
+                                    <p class="text-gray-400">Have friends scan QR code or join WiFi network</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <div class="w-6 h-6 bg-brand-primary rounded-full flex items-center justify-center text-white text-xs font-bold mt-0.5">2</div>
+                                <div>
+                                    <p class="font-medium">Position Devices</p>
+                                    <p class="text-gray-400">Click grid positions to assign devices spatially</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <div class="w-6 h-6 bg-brand-primary rounded-full flex items-center justify-center text-white text-xs font-bold mt-0.5">3</div>
+                                <div>
+                                    <p class="font-medium">Start Music</p>
+                                    <p class="text-gray-400">Play audio and enjoy synchronized surround sound</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <div class="w-6 h-6 bg-brand-primary rounded-full flex items-center justify-center text-white text-xs font-bold mt-0.5">4</div>
+                                <div>
+                                    <p class="font-medium">Fine-tune</p>
+                                    <p class="text-gray-400">Adjust individual device volumes and positions</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <!-- @END_COMPONENT: MainContent -->
+
+        <!-- @COMPONENT: StatusPanel [Right panel for system status and quick actions] -->
+        <aside class="w-72 bg-surface-card border-l border-gray-600 flex flex-col">
+            
+            <!-- System Status -->
+            <div class="p-6 border-b border-gray-600">
+                <h2 class="text-lg font-semibold mb-4 flex items-center">
+                    <i class="fas fa-chart-line mr-2 text-brand-secondary"></i>
+                    System Status
+                </h2>
+
+                <!-- Latency Monitor -->
+                <div class="bg-surface-light rounded-lg p-4 mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium">Audio Latency</span>
+                        <span class="text-sm text-green-400" data-bind="averageLatency">~15ms</span>
+                    </div>
+                    <div class="w-full h-2 bg-gray-600 rounded-full overflow-hidden">
+                        <div class="w-1/4 h-full bg-green-500"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-400 mt-1">
+                        <span>0ms</span>
+                        <span>50ms</span>
+                    </div>
+                </div>
+
+                <!-- Network Quality -->
+                <div class="bg-surface-light rounded-lg p-4 mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium">Network Quality</span>
+                        <span class="text-sm text-green-400">Excellent</span>
+                    </div>
+                    <div class="flex space-x-1">
+                        <div class="w-6 h-6 bg-green-500 rounded"></div>
+                        <div class="w-6 h-6 bg-green-500 rounded"></div>
+                        <div class="w-6 h-6 bg-green-500 rounded"></div>
+                        <div class="w-6 h-6 bg-green-500 rounded"></div>
+                        <div class="w-6 h-6 bg-gray-600 rounded"></div>
+                    </div>
+                </div>
+
+                <!-- Sync Performance -->
+                <div class="bg-surface-light rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium">Sync Performance</span>
+                        <span class="text-sm text-green-400" data-bind="syncAccuracy">98.7%</span>
+                    </div>
+                    <div class="text-xs text-gray-400">
+                        <p>Buffer Health: <span class="text-green-400">Good</span></p>
+                        <p>Clock Drift: <span class="text-green-400">Minimal</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="p-6 border-b border-gray-600">
+                <h3 class="font-semibold mb-4">Quick Actions</h3>
+                
+                <div class="space-y-3">
+                    <button class="w-full bg-surface-light hover:bg-gray-500 text-left px-4 py-3 rounded-lg transition-colors flex items-center space-x-3" data-event="click:showQRCode">
+                        <i class="fas fa-qrcode text-brand-secondary"></i>
+                        <span class="text-sm">Show QR Code</span>
+                    </button>
+                    
+                    <button class="w-full bg-surface-light hover:bg-gray-500 text-left px-4 py-3 rounded-lg transition-colors flex items-center space-x-3" data-event="click:calibrateAudio">
+                        <i class="fas fa-sliders-h text-brand-secondary"></i>
+                        <span class="text-sm">Audio Calibration</span>
+                    </button>
+                    
+                    <button class="w-full bg-surface-light hover:bg-gray-500 text-left px-4 py-3 rounded-lg transition-colors flex items-center space-x-3" data-event="click:exportSettings">
+                        <i class="fas fa-download text-brand-secondary"></i>
+                        <span class="text-sm">Export Settings</span>
+                    </button>
+                    
+                    <button class="w-full bg-red-600 hover:bg-red-700 text-left px-4 py-3 rounded-lg transition-colors flex items-center space-x-3" data-event="click:disconnectAll">
+                        <i class="fas fa-power-off text-white"></i>
+                        <span class="text-sm text-white">Disconnect All</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Audio Visualization -->
+            <div class="p-6 flex-1">
+                <h3 class="font-semibold mb-4">Audio Visualization</h3>
+                
+                <!-- Real-time EQ Display -->
+                <div class="bg-surface-light rounded-lg p-4">
+                    <div class="flex items-end justify-center space-x-1 h-24">
+                        <!-- @FUNCTIONALITY: This should be a real-time audio spectrum analyzer -->
+                        <div class="w-2 bg-brand-secondary rounded-t animate-waveform" style="height: 20%"></div>
+                        <div class="w-2 bg-brand-secondary rounded-t animate-waveform" style="height: 40%; animation-delay: 0.1s"></div>
+                        <div class="w-2 bg-brand-secondary rounded-t animate-waveform" style="height: 60%; animation-delay: 0.2s"></div>
+                        <div class="w-2 bg-brand-secondary rounded-t animate-waveform" style="height: 80%; animation-delay: 0.3s"></div>
+                        <div class="w-2 bg-brand-secondary rounded-t animate-waveform" style="height: 100%; animation-delay: 0.4s"></div>
+                        <div class="w-2 bg-brand-secondary rounded-t animate-waveform" style="height: 70%; animation-delay: 0.5s"></div>
+                        <div class="w-2 bg-brand-secondary rounded-t animate-waveform" style="height: 50%; animation-delay: 0.6s"></div>
+                        <div class="w-2 bg-brand-secondary rounded-t animate-waveform" style="height: 30%; animation-delay: 0.7s"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-400 mt-2">
+                        <span>Bass</span>
+                        <span>Mid</span>
+                        <span>Treble</span>
+                    </div>
+                </div>
+
+                <!-- Device Health Indicators -->
+                <div class="mt-6">
+                    <h4 class="text-sm font-medium mb-3">Device Health</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-400">iPhone 14 Pro</span>
+                            <div class="flex space-x-1">
+                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-400">Galaxy S23</span>
+                            <div class="flex space-x-1">
+                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                <div class="w-2 h-2 bg-gray-600 rounded-full"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-400">Pixel 7</span>
+                            <div class="flex space-x-1">
+                                <div class="w-2 h-2 bg-amber-500 rounded-full animate-pulse"></div>
+                                <div class="w-2 h-2 bg-gray-600 rounded-full"></div>
+                                <div class="w-2 h-2 bg-gray-600 rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        <!-- @END_COMPONENT: StatusPanel -->
+    </div>
+
+    <!-- @COMPONENT: Modal [QR Code display modal] -->
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-50" id="qrModal" data-modal="qrCode">
+        <div class="bg-surface-card rounded-xl p-8 max-w-md w-full mx-4 border border-gray-600">
+            <div class="text-center">
+                <h3 class="text-xl font-semibold mb-4">Connect New Device</h3>
+                <p class="text-gray-400 mb-6">Scan this QR code with your phone to join the audio session</p>
+                
+                <!-- QR Code Placeholder -->
+                <div class="w-48 h-48 bg-white rounded-lg mx-auto mb-6 flex items-center justify-center">
+                    <div class="text-black text-sm font-mono" data-mock="true">
+                        [QR CODE]<br/>
+                        192.168.1.100:5000
+                    </div>
+                </div>
+                
+                <p class="text-sm text-gray-400 mb-6">
+                    Or manually connect to: <span class="font-mono text-brand-secondary">192.168.1.100:5000</span>
+                </p>
+                
+                <button class="bg-brand-primary hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors" data-event="click:closeModal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: Modal -->
+
+    <script>
+        // Basic interaction handlers for demonstration
+        (function() {
+            // TODO: Implement WebSocket connection for real-time communication
+            // TODO: Implement audio synchronization logic
+            // TODO: Implement device management functionality
+            
+            // Modal controls
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('[data-event="click:showQRCode"]')) {
+                    document.getElementById('qrModal').classList.remove('hidden');
+                    document.getElementById('qrModal').classList.add('flex');
+                }
+                
+                if (e.target.closest('[data-event="click:closeModal"]')) {
+                    document.getElementById('qrModal').classList.add('hidden');
+                    document.getElementById('qrModal').classList.remove('flex');
+                }
+            });
+
+            // Grid position selection simulation
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('[data-event="click:selectGridPosition"]')) {
+                    // TODO: Implement device assignment logic
+                    console.log('Grid position selected for device assignment');
+                }
+            });
+
+            // Audio control simulations
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('[data-event="click:togglePlayback"]')) {
+                    // TODO: Implement play/pause logic with WebSocket broadcast
+                    const button = e.target.closest('button');
+                    const icon = button.querySelector('i');
+                    if (icon.classList.contains('fa-pause')) {
+                        icon.classList.remove('fa-pause');
+                        icon.classList.add('fa-play');
+                    } else {
+                        icon.classList.remove('fa-play');
+                        icon.classList.add('fa-pause');
+                    }
+                }
+            });
+
+            // Device mute functionality
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('[data-event="click:muteDevice"]')) {
+                    // TODO: Implement individual device muting
+                    const icon = e.target.closest('button').querySelector('i');
+                    if (icon.classList.contains('fa-volume-up')) {
+                        icon.classList.remove('fa-volume-up');
+                        icon.classList.add('fa-volume-mute');
+                    } else {
+                        icon.classList.remove('fa-volume-mute');
+                        icon.classList.add('fa-volume-up');
+                    }
+                }
+            });
+
+            // Simulate real-time status updates
+            setInterval(() => {
+                // TODO: Replace with actual WebSocket status updates
+                const latencyElement = document.querySelector('[data-bind="latency"]');
+                if (latencyElement) {
+                    const latencies = ['~12ms', '~15ms', '~18ms', '~14ms', '~16ms'];
+                    latencyElement.textContent = latencies[Math.floor(Math.random() * latencies.length)];
+                }
+            }, 3000);
+        })();
+    </script>
+</body>
+</html>
